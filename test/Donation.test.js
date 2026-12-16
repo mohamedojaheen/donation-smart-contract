@@ -47,6 +47,24 @@ contract("SimpleDonation", (accounts) => {
     assert.equal(tx.logs[0].event, "Withdrawn", "Withdrawn event not emitted");
   });
 
+  it("should count a plain transfer as a donation", async () => {
+    const instance = await SimpleDonation.deployed();
+    const before = await instance.getTotalDonations();
+    await instance.sendTransaction({ from: donor, value: 700 });
+    const after = await instance.getTotalDonations();
+    assert.equal(after.sub(before).toNumber(), 700);
+  });
+
+  it("should refuse to withdraw more than the balance", async () => {
+    const instance = await SimpleDonation.deployed();
+    try {
+      await instance.withdraw("1000000000000", { from: owner });
+      assert.fail("Withdrawal above the balance should fail");
+    } catch (error) {
+      assert(error.message.includes("Not enough balance in contract"));
+    }
+  });
+
   it("should restrict withdrawal to owner only", async () => {
     const instance = await SimpleDonation.deployed();
 

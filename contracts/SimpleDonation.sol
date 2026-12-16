@@ -10,7 +10,6 @@ contract SimpleDonation {
 
     constructor() payable {
         owner = msg.sender;
-        require(msg.value >= 0, "Send at least 100 wei to fund the contract");
         totalDonations = msg.value;
         emit Donated(msg.sender, msg.value);
     }
@@ -26,8 +25,11 @@ contract SimpleDonation {
         require(msg.sender == owner, "Only owner can withdraw");
         require(amount <= address(this).balance, "Not enough balance in contract");
 
-        payable(owner).transfer(amount);
         emit Withdrawn(owner, amount);
+        // call, not transfer: transfer's 2,300 gas limit breaks contract wallets.
+        // Only the owner reaches this line and no state changes after it.
+        (bool sent, ) = payable(owner).call{value: amount}("");
+        require(sent, "Transfer failed");
     }
 
     function getBalance() public view returns (uint256) {

@@ -36,6 +36,8 @@ flowchart LR
 | Donation | Total grows and `Donated` fires |
 | Owner withdrawal | `Withdrawn` fires |
 | Access control | Anyone else is rejected |
+| Plain transfer | Counted as a donation |
+| Overdraw | Withdrawing more than the balance fails |
 
 ## Run it
 
@@ -60,7 +62,6 @@ truffle-config.js            Solidity 0.8.20
 
 ## Design notes and limits
 
+- `withdraw` emits its event first, then pays with `call` and checks the result, so owners that are contract wallets work. Only the owner can reach it.
 - Unaudited and not for real funds.
-- `withdraw` uses `transfer`, which forwards only 2,300 gas; `call` with a reentrancy guard is the current practice.
-- The constructor's `msg.value >= 0` check is always true and can be removed.
 - Truffle and Ganache are no longer maintained; Foundry or Hardhat would be the choice today.
