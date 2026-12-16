@@ -2,7 +2,7 @@
 
 **A small Solidity contract for collecting donations, with owner-only withdrawal and Truffle tests.**
 
-![Solidity](https://img.shields.io/badge/Solidity-0.8.20-363636?logo=solidity)
+[![Tests](https://github.com/mohamedojaheen/donation-smart-contract/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamedojaheen/donation-smart-contract/actions/workflows/ci.yml) ![Solidity](https://img.shields.io/badge/Solidity-0.8.20-363636?logo=solidity)
 ![Truffle](https://img.shields.io/badge/Truffle-tests-5E464D)
 
 ## Contract
