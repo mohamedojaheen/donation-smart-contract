@@ -1,31 +1,66 @@
 # Donation Smart Contract
 
-**A small Solidity contract for collecting donations, with owner-only withdrawal and Truffle tests.**
+**A Solidity contract that collects donations and lets only its owner withdraw, with a Truffle test suite run on every push.**
 
-[![Tests](https://github.com/mohamedojaheen/donation-smart-contract/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamedojaheen/donation-smart-contract/actions/workflows/ci.yml) ![Solidity](https://img.shields.io/badge/Solidity-0.8.20-363636?logo=solidity)
-![Truffle](https://img.shields.io/badge/Truffle-tests-5E464D)
+[![Tests](https://github.com/mohamedojaheen/donation-smart-contract/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamedojaheen/donation-smart-contract/actions/workflows/ci.yml) ![Solidity](https://img.shields.io/badge/Solidity-363636?logo=solidity&logoColor=white) ![Truffle](https://img.shields.io/badge/Truffle-5E464D) ![Ethereum](https://img.shields.io/badge/Ethereum-3C3C3D?logo=ethereum&logoColor=white)
 
-## Contract
+## Interface
 
-| Function | Who | Purpose |
+| Function | Caller | Behaviour |
 |---|---|---|
-| `donate(amount)` | Anyone | Send exactly `amount` wei |
-| `receive()` | Anyone | Plain transfers count as donations |
-| `withdraw(amount)` | Owner | Take funds out |
+| `constructor()` payable | Deployer | Becomes owner; any value sent starts the total |
+| `donate(amount)` payable | Anyone | Requires `msg.value == amount` and more than zero |
+| `receive()` | Anyone | A plain transfer counts as a donation |
+| `withdraw(amount)` | Owner | Sends `amount` wei to the owner |
 | `getBalance()` | Anyone | Current balance |
-| `getTotalDonations()` | Anyone | Lifetime total |
+| `getTotalDonations()` | Anyone | Lifetime total, unaffected by withdrawals |
 
-Events: `Donated`, `Withdrawn`.
+| Event | Emitted |
+|---|---|
+| `Donated(address, uint256)` | On every donation |
+| `Withdrawn(address, uint256)` | On every withdrawal |
 
-## Run the tests
+```mermaid
+flowchart LR
+    D[Donor] -- donate / transfer --> C[SimpleDonation]
+    C -- withdraw, owner only --> O[Owner]
+    C -. Donated, Withdrawn .-> L[Event log]
+```
+
+## Tests
+
+| Test | Checks |
+|---|---|
+| Deployment | Owner is the deployer |
+| Initial funding | Balance is recorded |
+| Donation | Total grows and `Donated` fires |
+| Owner withdrawal | `Withdrawn` fires |
+| Access control | Anyone else is rejected |
+
+## Run it
 
 Start [Ganache](https://archive.trufflesuite.com/ganache/) on port 7545, then:
 
 ```bash
-npm install -g truffle
+git clone https://github.com/mohamedojaheen/donation-smart-contract.git
+cd donation-smart-contract
+npm install -g truffle ganache
+ganache --port 7545 &
 truffle test
 ```
 
-## Notes
+## Layout
 
-A learning project: unaudited, and not for real funds. Truffle and Ganache are no longer maintained, so Foundry or Hardhat would be the choice for new work.
+```
+contracts/SimpleDonation.sol
+migrations/2_deploy_donation.js
+test/Donation.test.js
+truffle-config.js            Solidity 0.8.20
+```
+
+## Design notes and limits
+
+- Unaudited and not for real funds.
+- `withdraw` uses `transfer`, which forwards only 2,300 gas; `call` with a reentrancy guard is the current practice.
+- The constructor's `msg.value >= 0` check is always true and can be removed.
+- Truffle and Ganache are no longer maintained; Foundry or Hardhat would be the choice today.
